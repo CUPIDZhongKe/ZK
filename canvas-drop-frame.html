@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Canvas frame drop demo</title>
+    <style>
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        background: #111;
+        color: #e6e6e6;
+        font-family: system-ui, sans-serif;
+      }
+      canvas {
+        border: 1px solid #333;
+        background: #000;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      button {
+        padding: 8px 12px;
+        background: #2d6cdf;
+        color: white;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      code {
+        color: #9cdcfe;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <button id="trigger">Trigger delay task</button>
+      <div id="stats">frame: 0 | dt: 0 ms</div>
+    </div>
+    <canvas id="c" width="640" height="360"></canvas>
+
+    <script>
+      const canvas = document.getElementById("c");
+      const ctx = canvas.getContext("2d");
+      const stats = document.getElementById("stats");
+      const trigger = document.getElementById("trigger");
+
+      let last = performance.now();
+      let frame = 0;
+      let x = 40;
+      let v = 140;
+      let pendingDelay = false;
+      const delayMs = 200;
+
+      function busyWait(ms) {
+        const end = performance.now() + ms;
+        while (performance.now() < end) {
+          // Blocking the main thread to simulate a long task.
+        }
+      }
+
+      trigger.addEventListener("click", () => {
+        pendingDelay = true;
+      });
+
+      // Auto trigger once after startup to show a sudden frame drop.
+      setTimeout(() => {
+        pendingDelay = true;
+      }, 2000);
+
+      function render(now) {
+        const dt = now - last;
+        last = now;
+        frame += 1;
+
+        if (pendingDelay) {
+          pendingDelay = false;
+          busyWait(delayMs);
+        }
+
+        const step = (dt / 1000) * v;
+        x += step;
+        if (x > canvas.width - 40 || x < 40) {
+          v *= -1;
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0f0";
+        ctx.beginPath();
+        ctx.arc(x, canvas.height / 2, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        stats.textContent = `frame: ${frame} | dt: ${dt.toFixed(1)} ms`;
+        requestAnimationFrame(render);
+      }
+
+      requestAnimationFrame(render);
+    </script>
+  </body>
+</html>
